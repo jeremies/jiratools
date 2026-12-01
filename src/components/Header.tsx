@@ -6,6 +6,7 @@ interface HeaderProps {
   theme: ThemeMode;
   onOpenConnectionModal: () => void;
   onToggleTheme: () => void;
+  onNavigateHome?: () => void;
 }
 
 export function Header({
@@ -13,31 +14,46 @@ export function Header({
   theme,
   onOpenConnectionModal,
   onToggleTheme,
+  onNavigateHome,
 }: HeaderProps) {
+  const brandContent = (
+    <>
+      <div
+        className="flex h-9 w-9 items-center justify-center rounded-lg bg-jira-blue text-white shadow-sm"
+        aria-hidden="true"
+      >
+        <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M5 6.5h14v3h-5.5V19h-3V9.5H5v-3Z"
+            fill="currentColor"
+          />
+        </svg>
+      </div>
+      <div className="flex items-baseline gap-2">
+        <span className="text-base font-semibold tracking-tight text-jira-ink dark:text-jira-darkInk">
+          Jira Tools
+        </span>
+        <span className="hidden text-xs font-medium text-jira-subtle sm:inline dark:text-jira-darkSubtle">
+          Cloud Workspace
+        </span>
+      </div>
+    </>
+  );
+
   return (
     <header className="sticky top-0 z-20 border-b border-jira-border bg-white/95 backdrop-blur-sm dark:border-jira-darkBorder dark:bg-jira-darkSurface/95">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
-          <div
-            className="flex h-9 w-9 items-center justify-center rounded-lg bg-jira-blue text-white shadow-sm"
-            aria-hidden="true"
+        {onNavigateHome ? (
+          <button
+            type="button"
+            onClick={onNavigateHome}
+            className="flex items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-jira-blue"
           >
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M5 6.5h14v3h-5.5V19h-3V9.5H5v-3Z"
-                fill="currentColor"
-              />
-            </svg>
-          </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-base font-semibold tracking-tight text-jira-ink dark:text-jira-darkInk">
-              Jira Tools
-            </span>
-            <span className="hidden text-xs font-medium text-jira-subtle sm:inline dark:text-jira-darkSubtle">
-              Cloud Workspace
-            </span>
-          </div>
-        </div>
+            {brandContent}
+          </button>
+        ) : (
+          <div className="flex items-center gap-3">{brandContent}</div>
+        )}
 
         <div className="flex items-center gap-2.5 sm:gap-3">
           {connection ? (

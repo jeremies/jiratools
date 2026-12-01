@@ -1,18 +1,17 @@
 import type { JiraTool } from '../types/jira';
 
 /**
- * Registry of placeholder tools shown on the home page.
- * Replace entries or attach route targets here as real Jira Cloud tools are built.
+ * Registry of tools shown on the home page.
  */
 export const JIRA_TOOLS: JiraTool[] = [
   {
-    id: 'tool-1',
-    slug: 'tool-1',
-    title: 'Tool 1',
+    id: 'quick-ticket',
+    slug: 'quick-ticket',
+    title: 'QuickTicket',
     description:
-      'Sample description for Tool 1. Placeholder module ready for a Jira Cloud workflow.',
-    badge: 'Placeholder',
-    icon: 'search',
+      'Create a Jira issue in seconds with pre-filled project, epic, sprint, components, and custom field defaults.',
+    badge: 'Live',
+    icon: 'zap',
   },
   {
     id: 'tool-2',
