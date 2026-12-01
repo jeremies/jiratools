@@ -73,11 +73,14 @@ export function parseJiraErrorResponse(status: number, rawBody: string): JiraApi
         details.push(parsed.message.trim());
       }
     } catch {
-      details.push(rawBody.slice(0, 300));
+      const trimmed = rawBody.trim();
+      if (trimmed) {
+        details.push(trimmed.slice(0, 300));
+      }
     }
   }
 
-  const summary =
+  const baseSummary =
     details.length > 0
       ? details.join(' · ')
       : status === 401
@@ -88,8 +91,17 @@ export function parseJiraErrorResponse(status: number, rawBody: string): JiraApi
             ? 'Jira resource not found (404). Verify the site URL, project key, or issue type.'
             : `Jira API request failed with status ${status}.`;
 
+  const isXsrfFailure =
+    status === 403 && (/xsrf/i.test(rawBody) || details.some((detail) => /xsrf/i.test(detail)));
+
+  const summary = isXsrfFailure
+    ? `${baseSummary} — Jira Cloud blocks browser write requests that send Origin/Referer or a browser User-Agent. Configure your header extension for *.atlassian.net to remove Origin and Referer and set a non-browser User-Agent (X-Atlassian-Token: no-check is already sent).`
+    : baseSummary;
+
   return new JiraApiError(status, summary, details);
 }
+
+const MUTATING_HTTP_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 async function jiraFetch<T>(
   auth: JiraAuthInput,
@@ -98,6 +110,7 @@ async function jiraFetch<T>(
 ): Promise<T> {
   const baseUrl = buildJiraBaseUrl(auth.siteUrl);
   const url = `${baseUrl}${path}`;
+  const method = (init.method ?? 'GET').toUpperCase();
 
   const headers = new Headers(init.headers);
   headers.set('Authorization', buildJiraAuthHeader(auth));
@@ -105,11 +118,15 @@ async function jiraFetch<T>(
   if (init.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
+  if (MUTATING_HTTP_METHODS.has(method) && !headers.has('X-Atlassian-Token')) {
+    headers.set('X-Atlassian-Token', 'no-check');
+  }
 
   let response: Response;
   try {
     response = await fetch(url, {
       ...init,
+      credentials: init.credentials ?? 'omit',
       headers,
     });
   } catch (error) {

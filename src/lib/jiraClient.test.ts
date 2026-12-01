@@ -31,11 +31,31 @@ describe('jiraClient', () => {
     expect(parsed.status).toBe(400);
     expect(parsed.message).toContain('Issue create failed');
     expect(parsed.message).toContain('summary: Summary is required');
+
+    const xsrfPlain = parseJiraErrorResponse(403, 'XSRF check failed\n');
+    expect(xsrfPlain.status).toBe(403);
+    expect(xsrfPlain.details).toEqual(['XSRF check failed']);
+    expect(xsrfPlain.message).toContain('XSRF check failed');
+    expect(xsrfPlain.message).toContain('Origin');
+    expect(xsrfPlain.message).toContain('User-Agent');
+
+    const xsrfJson = parseJiraErrorResponse(
+      403,
+      JSON.stringify({ errorMessages: ['XSRF check failed'] }),
+    );
+    expect(xsrfJson.message).toContain('XSRF check failed');
+    expect(xsrfJson.message).toContain('*.atlassian.net');
   });
 
   it('calls GET /rest/api/3/myself and POST /rest/api/3/issue with expected headers', async () => {
     const originalFetch = globalThis.fetch;
-    const calls: Array<{ url: string; method: string; auth: string | null }> = [];
+    const calls: Array<{
+      url: string;
+      method: string;
+      auth: string | null;
+      atlassianToken: string | null;
+      credentials: RequestCredentials | undefined;
+    }> = [];
 
     globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = typeof input === 'string' ? input : input.toString();
@@ -44,6 +64,8 @@ describe('jiraClient', () => {
         url,
         method: init?.method ?? 'GET',
         auth: headers.get('Authorization'),
+        atlassianToken: headers.get('X-Atlassian-Token'),
+        credentials: init?.credentials,
       });
 
       if (url.endsWith('/rest/api/3/myself')) {
@@ -77,8 +99,12 @@ describe('jiraClient', () => {
       expect(created.key).toBe('TRSPLR2021-25179');
       expect(calls).toHaveLength(2);
       expect(calls[0].url).toBe('https://atresmediadigital.atlassian.net/rest/api/3/myself');
+      expect(calls[0].atlassianToken).toBeNull();
+      expect(calls[0].credentials).toBe('omit');
       expect(calls[1].method).toBe('POST');
       expect(calls[1].auth).toBe(buildJiraAuthHeader(TEST_AUTH));
+      expect(calls[1].atlassianToken).toBe('no-check');
+      expect(calls[1].credentials).toBe('omit');
     } finally {
       globalThis.fetch = originalFetch;
     }
