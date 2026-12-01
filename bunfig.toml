@@ -1,0 +1,2 @@
+[test]
+preload = ["./tests/register-dom.mjs", "./tests/bun-setup.mjs"]
